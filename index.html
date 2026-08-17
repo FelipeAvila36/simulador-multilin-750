@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Protecciones Eléctricas - GE Multilin 750/760 (ANSI 50/51)</title>
+  <meta name="description" content="Calculadora y simulador interactivo de ajustes de sobrecorriente instantánea (ANSI 50) y temporizada (ANSI 51) para relé de protección GE Multilin 750/760.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/style.css">
+  <!-- Chart.js para renderizado de curvas log-log y barras -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ENCABEZADO SUPERIOR -->
+  <header class="app-header">
+    <div class="brand-section">
+      <div class="brand-logo-badge">
+        <span>GE</span> Multilin™
+      </div>
+      <div class="brand-titles">
+        <h1>Simulador y Calculador de Protecciones (ANSI 50 / 51)</h1>
+        <p>Relé de Alimentador Feeder Protection System Multilin 750/760 | Normas IEEE C37.112 / IEC 60255</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-export-report" class="btn-header btn-primary" title="Exportar reporte técnico para impresión o PDF">
+        <span>📄</span> Exportar Reporte Técnico
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="app-container">
+
+    <!-- PANEL LATERAL DE ENTRADA Y CONTROLES -->
+    <aside class="control-sidebar">
+
+      <!-- PRESETS RÁPIDOS -->
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <h2>⚡ Casos de Estudio Predefinidos</h2>
+        </div>
+        <div class="card-panel-body" style="gap: 8px;">
+          <div class="grid-inputs-2">
+            <button id="preset-doc" class="btn-header" style="justify-content: center; font-size: 12px;">
+              📄 Caso Documento (4.5 kA)
+            </button>
+            <button id="preset-industrial" class="btn-header" style="justify-content: center; font-size: 12px;">
+              🏭 Alimentador (2.5 kA)
+            </button>
+          </div>
+          <button id="preset-severe" class="btn-header" style="justify-content: center; font-size: 12px;">
+            ⚡ Falla Severa (12.0 kA)
+          </button>
+        </div>
+      </div>
+
+      <!-- PARÁMETROS DEL SISTEMA Y TC -->
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <h2>🔌 Parámetros de Red & TC</h2>
+        </div>
+        <div class="card-panel-body">
+          
+          <!-- Cortocircuito Máximo Icc -->
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="input-icc">Cortocircuito Máximo Base (Icc):</label>
+              <span class="form-value-badge" id="val-badge-icc">4500 A</span>
+            </div>
+            <div class="range-slider-wrapper">
+              <input type="range" id="slider-icc" min="500" max="25000" step="100" value="4500">
+            </div>
+            <input type="number" id="input-icc" min="100" max="100000" step="50" value="4500" style="margin-top: 4px;">
+            <span class="help-text">Corriente máxima de falla en la frontera de selectividad.</span>
+          </div>
+
+          <!-- Transformador de Corriente (TC) -->
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="select-tc">TC Primario (CT Primario):</label>
+              <span class="form-value-badge" id="val-badge-tc">1000 A</span>
+            </div>
+            <select id="select-tc">
+              <option value="100">100 A</option>
+              <option value="200">200 A</option>
+              <option value="300">300 A</option>
+              <option value="400">400 A</option>
+              <option value="500">500 A</option>
+              <option value="600">600 A</option>
+              <option value="800">800 A</option>
+              <option value="1000" selected>1000 A</option>
+              <option value="1200">1200 A</option>
+              <option value="1500">1500 A</option>
+              <option value="2000">2000 A</option>
+              <option value="2500">2500 A</option>
+              <option value="3000">3000 A</option>
+              <option value="4000">4000 A</option>
+              <option value="5000">5000 A</option>
+            </select>
+          </div>
+
+          <div class="grid-inputs-2">
+            <div class="form-group">
+              <label for="select-tc-sec">TC Secundario:</label>
+              <select id="select-tc-sec">
+                <option value="5" selected>5 A (Estándar)</option>
+                <option value="1">1 A</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="input-k-margin">Margen K (Asimetría):</label>
+              <input type="number" id="input-k-margin" min="1.05" max="1.60" step="0.05" value="1.20">
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- AJUSTES ANSI 50 (IOC) -->
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <h2>⚡ ANSI 50 - Instantáneo (IOC)</h2>
+        </div>
+        <div class="card-panel-body">
+          
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="slider-k-margin">Factor de Seguridad (K):</label>
+              <span class="form-value-badge" id="val-badge-k">1.20</span>
+            </div>
+            <div class="range-slider-wrapper">
+              <input type="range" id="slider-k-margin" min="1.05" max="1.50" step="0.01" value="1.20">
+            </div>
+            <span class="help-text">Rango habitual: 1.15 a 1.25 para evitar falsos disparos.</span>
+          </div>
+
+          <div class="grid-inputs-2">
+            <div class="form-group">
+              <label for="input-50-delay">Retardo Intencional (s):</label>
+              <input type="number" id="input-50-delay" min="0.00" max="600.00" step="0.01" value="0.00">
+            </div>
+            <div class="form-group">
+              <label for="select-50-phases">Lógica de Fases:</label>
+              <select id="select-50-phases">
+                <option value="3" selected>All Three (3 fases)</option>
+                <option value="2">Any Two (2 fases)</option>
+                <option value="1">Any One (1 fase)</option>
+              </select>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- AJUSTES ANSI 51 (TOC) -->
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <h2>⏱️ ANSI 51 - Temporizado (TOC)</h2>
+        </div>
+        <div class="card-panel-body">
+          
+          <div class="form-group">
+            <label for="select-51-curve">Curva de Tiempo Inverso:</label>
+            <select id="select-51-curve">
+              <optgroup label="Norma ANSI / IEEE">
+                <option value="ansi_very_inverse" selected>ANSI Muy Inversa (Very Inverse)</option>
+                <option value="ansi_extremely_inverse">ANSI Extremadamente Inversa</option>
+                <option value="ansi_normally_inverse">ANSI Normalmente Inversa</option>
+                <option value="ansi_moderately_inverse">ANSI Moderadamente Inversa</option>
+                <option value="definite_time">Tiempo Definido (Definite Time)</option>
+              </optgroup>
+              <optgroup label="Norma IEC 60255">
+                <option value="iec_curve_a">IEC Curva A (Inversa Estándar)</option>
+                <option value="iec_curve_b">IEC Curva B (Muy Inversa)</option>
+                <option value="iec_curve_c">IEC Curva C (Extremadamente Inversa)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="grid-inputs-2">
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="input-51-pickup">Pickup 51 (× CT):</label>
+              </div>
+              <input type="number" id="input-51-pickup" min="0.05" max="20.00" step="0.05" value="1.20">
+              <span class="help-text">Normalmente 1.1 a 1.5× In</span>
+            </div>
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="input-51-td">Time Dial (TD):</label>
+              </div>
+              <input type="number" id="input-51-td" min="0.05" max="100.00" step="0.05" value="1.50">
+              <span class="help-text">Multiplicador curva</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ÁREA PRINCIPAL: KPIs, GRÁFICOS Y PESTAÑAS -->
+    <section class="main-viewport">
+
+      <!-- BANNER DE ALERTAS TÉCNICAS -->
+      <div id="alert-container"></div>
+
+      <!-- FILA DE TARJETAS KPI EN TIEMPO REAL -->
+      <div class="kpi-row">
+        
+        <!-- KPI 1: Umbral Disparo Primario 50 -->
+        <div class="kpi-card" id="kpi-card-arranque">
+          <div class="kpi-label">Corriente Disparo 50 (Primario)</div>
+          <div class="kpi-value" id="kpi-i-arranque">5,400.0 <span class="kpi-unit">A</span></div>
+          <div class="kpi-subtext" id="kpi-sub-arranque">Iarranque = K × Icc (1.20 × 4500 A)</div>
+        </div>
+
+        <!-- KPI 2: Valor Programable Multilin 50 -->
+        <div class="kpi-card" id="kpi-card-multilin">
+          <div class="kpi-label">Valor en Multilin 750 (Pickup 50)</div>
+          <div class="kpi-value" id="kpi-multilin-setting">5.40 <span class="kpi-unit">× CT</span></div>
+          <div class="kpi-subtext">Rango admisible: 0.05 a 20.00 × CT</div>
+        </div>
+
+        <!-- KPI 3: Tiempo de Disparo Esperado -->
+        <div class="kpi-card kpi-success" id="kpi-card-time">
+          <div class="kpi-label">Tiempo de Despeje @ Icc</div>
+          <div class="kpi-value" id="kpi-trip-time">45.0 <span class="kpi-unit">ms</span></div>
+          <div class="kpi-subtext" id="kpi-sub-function">Operación por ANSI 50 (Instantáneo)</div>
+        </div>
+
+        <!-- KPI 4: Pickup 51 Primario -->
+        <div class="kpi-card">
+          <div class="kpi-label">Umbral Arranque 51 (TOC)</div>
+          <div class="kpi-value" id="kpi-51-arranque">1,200.0 <span class="kpi-unit">A</span></div>
+          <div class="kpi-subtext" id="kpi-sub-51">1.20 × CT (Curva: Muy Inversa)</div>
+        </div>
+
+      </div>
+
+      <!-- CONTENEDOR DE PESTAÑAS GRÁFICAS -->
+      <div class="tabs-container">
+        
+        <nav class="tabs-nav">
+          <button class="tab-btn active" data-tab="tab-bars">
+            <span>📊</span> Comparativa de Magnitudes
+          </button>
+          <button class="tab-btn" data-tab="tab-tcc">
+            <span>📈</span> Curvas TCC Log-Log (50/51)
+          </button>
+          <button class="tab-btn" data-tab="tab-sld">
+            <span>🔌</span> Diagrama Unifilar Interactivo (SLD)
+          </button>
+          <button class="tab-btn" data-tab="tab-enervista">
+            <span>⚙️</span> Setpoints GE EnerVista 750
+          </button>
+        </nav>
+
+        <!-- PESTAÑA 1: BARRAS DE MAGNITUD -->
+        <div class="tab-content active" id="tab-bars">
+          <div class="chart-viewport">
+            <canvas id="canvas-magnitude-bar"></canvas>
+          </div>
+        </div>
+
+        <!-- PESTAÑA 2: CURVA TCC LOG-LOG -->
+        <div class="tab-content" id="tab-tcc">
+          <div class="chart-viewport">
+            <canvas id="canvas-tcc-curve"></canvas>
+          </div>
+        </div>
+
+        <!-- PESTAÑA 3: DIAGRAMA UNIFILAR (SLD) -->
+        <div class="tab-content" id="tab-sld">
+          <div id="sld-container"></div>
+        </div>
+
+        <!-- PESTAÑA 4: SETPOINTS ENERVISTA -->
+        <div class="tab-content" id="tab-enervista">
+          <div id="enervista-table-container"></div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="app-footer">
+    <p>Simulador de Protecciones GE Vernova Multilin™ 750/760 • Desarrollado para Estudios de Coordinación y Ajuste de Alimentadores.</p>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
